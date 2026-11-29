@@ -152,14 +152,21 @@ namespace SilverPinesCoop.Sync
 
 namespace SilverPinesCoop.Net
 {
-    internal sealed class SteamNetManager
+    /// <summary>The network as SaveSync sees it (production ICoopNet), backed by the harness message queue.</summary>
+    internal sealed class StubNet : SilverPinesCoop.Net.Core.ICoopNet
     {
         public bool LocalTestMode { get; set; }
         public bool Connected { get; set; } = true;
-        public ulong LocalSteamId { get; set; }
+        public ulong LocalId { get; set; }
         public ulong PartnerId { get; set; }
         public ulong HostId { get; set; } = 1;
+        public bool IsHost => HostId == LocalId;
         public bool CheckpointPeerCompatible { get; set; } = true;
+        public uint RoomHash => 0;
+        public string PeerName(ulong peer) => peer.ToString();
+        public uint PeerRoomHash(ulong peer) => 0;
+        public string PeerRoomName(ulong peer) => null;
+        public string PeerLevelGuid(ulong peer) => null;
         public Func<ulong, PacketType, byte[], bool> Send;
         public bool SendReliable(ulong peer, PacketType type, Action<BinaryWriter> body)
         {
@@ -167,6 +174,11 @@ namespace SilverPinesCoop.Net
             using var writer = new BinaryWriter(stream);
             body(writer);
             return Send(peer, type, stream.ToArray());
+        }
+        public void BroadcastReliable(PacketType type, Action<BinaryWriter> body)
+        {
+            if (PartnerId != 0)
+                SendReliable(PartnerId, type, body);
         }
     }
 }

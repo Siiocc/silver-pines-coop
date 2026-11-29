@@ -7,6 +7,7 @@ using SilverPinesCoop.Game;
 using SilverPinesCoop.Net;
 using UnityEngine;
 using UnityEngine.Events;
+using SilverPinesCoop.Net.Core;
 
 namespace SilverPinesCoop.Sync
 {
@@ -29,7 +30,7 @@ namespace SilverPinesCoop.Sync
             public bool LocalReady, RemoteReady, Started, LocalDone, RemoteDone, CallbackReceived;
         }
 
-        private readonly SteamNetManager _net;
+        private readonly ICoopNet _net;
         private readonly PauseSync _pause;
         private readonly HashSet<ulong> _retiredEpochs = new();
         private readonly List<(VoidGameEventChannel Channel, UnityAction Listener)> _listeners = new();
@@ -53,7 +54,7 @@ namespace SilverPinesCoop.Sync
         public bool SuppressWorldSync => _blocked || _op?.Kind == Kind.Load;
         public bool Busy => _blocked || _op != null;
 
-        public SaveSync(SteamNetManager net, PauseSync pause)
+        public SaveSync(ICoopNet net, PauseSync pause)
         {
             _net = net;
             _pause = pause;
@@ -140,7 +141,7 @@ namespace SilverPinesCoop.Sync
             UpdateStatus();
         }
 
-        private bool IsHost => _host != 0 && _host == _net.LocalSteamId;
+        private bool IsHost => _host != 0 && _host == _net.LocalId;
         private bool CanOperate => _peer != 0 && _ready && !_blocked && !_draining && _events &&
                                    SaveLoadHook.Installed && _net.CheckpointPeerCompatible;
         private bool InSteamCoop => !_net.LocalTestMode && _net.PartnerId != 0;

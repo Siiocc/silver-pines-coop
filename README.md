@@ -3,7 +3,7 @@
 BepInEx 6（IL2CPP，be.790）插件。走 Steam 大厅 + SteamNetworkingMessages，在同一个房间里能看到另一位玩家（2P 傀儡）。
 目标版本：Windows x64，Steam 构建 **26489514**（2026-11-08 更新；也适用于旧构建 25964535），Unity 6000.3.15f1，metadata v39。双方都需要拥有游戏，并使用相同的游戏版本和 Mod 版本。
 
-当前版本 **0.7.0**。共同存档、死亡共同回档和共享储物箱尚未经过真实双人 Steam 联机验证，建议先用测试 profile，并保留独立存档备份。现有功能包括大厅、P2P 传输、玩家外观与位置同步、一个人双开测试，以及：
+当前版本 **0.7.1**（与 0.7.0 同为协议 6，底层按 Vespera 分层完成网络/运行时解耦重构，线缆格式字节级兼容）。共同存档、死亡共同回档和共享储物箱尚未经过真实双人 Steam 联机验证，建议先用测试 profile，并保留独立存档备份。现有功能包括大厅、P2P 传输、玩家外观与位置同步、一个人双开测试，以及：
 - 暂停状态：暂停菜单和过场不会冻结队友；队友傀儡上方显示「正在暂停」或「正在看过场」；
 - 过场同步：在同一个房间时，一人触发过场，其他人一起播放同一段动画；
 - 世界同步：通过游戏自己的存档数据同步门、可交互物、剧情触发、谜题等已观测到的状态变化；不在同一房间时也会记下，进入房间时生效，覆盖范围见「已知限制」；
@@ -20,8 +20,8 @@ BepInEx 6（IL2CPP，be.790）插件。走 Steam 大厅 + SteamNetworkingMessage
 
 从 [Releases](https://github.com/Riyel-Sinix/silver-pines-coop/releases) 下载：
 
-- `SilverPinesCoop-0.5.0-BepInEx-be790.zip`：完整 Windows 安装包，含 BepInEx be.790、.NET 运行时、Unity 基础库及插件。
-- `SilverPinesCoop-0.5.0-plugin-only.zip`：仅插件和双开工具，供已经安装相同版本 BepInEx 的用户使用。
+- `SilverPinesCoop-0.7.1-BepInEx-be790.zip`：完整 Windows 安装包，含 BepInEx be.790、.NET 运行时、Unity 基础库及插件。
+- `SilverPinesCoop-0.7.1-plugin-only.zip`：仅插件和双开工具，供已经安装相同版本 BepInEx 的用户使用。
 
 双方退出游戏，将安装包内容解压到含 `Carpenter.exe` 的游戏根目录，然后从 Steam 启动游戏。首次启动时 BepInEx 会生成 interop 文件，需要等待几分钟；普通玩家无需安装 .NET SDK。
 
@@ -81,7 +81,7 @@ Steam 双人联机后，储物库存由房主作为协调方，连接时会把�
 
 ## 构建
 
-需要 .NET SDK（目标框架为 .NET 6；本次构建验证使用 SDK 10.0.301）：
+需要 .NET SDK（目标框架为 .NET 6；构建验证使用 SDK 8.0.426 和 10.0.301）：
 
 ```bash
 dotnet build -c Release
@@ -96,9 +96,44 @@ dotnet build -c Release -p:BepInExCore=<BepInEx be.790 解压目录>\BepInEx\cor
 
 `tools/make_dist.py` 打包给第二位玩家用的 zip（BepInEx + Unity 基础库 + 插件 + 安装说明），输入应是干净的 BepInEx 官方解压目录。`tools/prepare_release.py` 可整理已验证的安装包并生成插件单独包和 SHA256 校验文件。游戏生成的 interop、游戏本体、存档和构建产物不提交到源码仓库。
 
-无需游戏即可运行共同存档协议测试（需要 .NET SDK 10）：`dotnet run --project tests/SaveSyncHarness/SaveSyncHarness.csproj -c Release`。测试直接编译生产状态机，以模拟事件和可靠消息队列验证协调流程；原生钩子、实际写盘与场景加载仍需双人 Steam 实测。
+无需游戏即可运行的两套测试（.NET SDK 8 及以上）：
+
+```bash
+dotnet run --project tests/SaveSyncHarness/SaveSyncHarness.csproj -c Release   # 共同存档状态机，35 项
+dotnet run --project tests/NetCoreHarness/NetCoreHarness.csproj -c Release     # 网络核心，13 项
+```
+
+前者直接编译生产状态机，以模拟事件和可靠消息队列验证协调流程；后者编译 `src/Net/Core` 与 UDP / 内存回环传输，覆盖
+SPSC 环形队列、网络线程桥接（顺序、背压不丢包）、握手、0.7.0 字节级线格式、错误通道/未知类型/截断包、掉线与超时、
+不可靠丢包注入，以及真实 127.0.0.1 UDP 双端链路。原生钩子、实际写盘、Steam 传输与场景加载仍需双人 Steam 实测。
 
 ## 设计
+
+### 运行时结构（参照 Vespera 重构）
+
+网络与运行时按 [Vespera](https://github.com/Siiocc/vespera) 的分层重写（C++ 引擎的设计移植成 C#，线格式不变，仍是协议 6，可与 0.7.0 互连）：
+
+```text
+CoopHost (MonoBehaviour，帧宿主：只转发 Update / OnGUI / 退出)
+ └─ CoopRuntime (RuntimeContext：持有全部子系统，按依赖顺序拆除)
+     ├─ ITransport          SteamLobbyTransport | LocalUdpTransport | LoopbackTransport(测试)
+     ├─ NetBridge           游戏线程 <-> 网络线程，两条无锁 SPSC 环形队列；Steam 走游戏线程同步模式
+     ├─ CoopSession         消息总线：成员表、Hello/ChangeRoom 握手、按类型分发、按类型计数
+     ├─ Puppet / LocalPlayer
+     └─ 同步模块            WorldSync EnemySync PauseSync SaveSync CutsceneSync FollowSync ProgressSync
+                            （依赖 ICoopHost / ICoopNet 接口，不再依赖单例组件）
+```
+
+- **`src/Net/Core` 不引用 Unity、BepInEx 或 Steam**，所以能在离线测试里原样编译运行。
+- **传输负责成员关系**：Steam 大厅成员、双开时另一个窗口的第一个数据报，都变成 PeerConnected / PeerDisconnected 事件；
+  会话层只看事件，不关心是哪种传输。
+- **线程隔离**：双开 UDP 链路的收发在后台网络线程，游戏帧里只碰队列；入站环满时网络线程把事件留在有界积压区，可靠消息不丢。
+  Steam 属于游戏（手动回调分发），所以 Steam 传输标记 `RequiresGameThread`，桥接器在游戏线程同步驱动，发送直通，调用方仍能拿到失败结果。
+- **没有照搬 Vespera 的过图屏障**（SceneTransitionBarrier）：本作两名玩家可以各在不同房间，剧情跟随是 `FollowSync` 自愿触发的，
+  所以房间只做通告。
+- 状态栏多了一行网络计数：发送/接收包数、失败数、收包到游戏线程的 p50 延迟。
+
+### 游戏侧
 
 - **Steam 是游戏自己的。** 游戏用 Steamworks.NET 20.1.0（SDK 1.53a），自己初始化 Steam（AppID 2333000）。一个进程只能绑定一个
   AppID，所以没法在游戏里切到 480（Spacewar），插件直接用游戏当前的会话。两人都拥有本作，邀请、大厅、中继都按本作走，
@@ -160,8 +195,8 @@ dotnet build -c Release -p:BepInExCore=<BepInEx be.790 解压目录>\BepInEx\cor
 | `ProgressChunk` = 18 | 1 | u32 传输 id、u16 序号、u16 长度、数据（gzip 后的「拾取物 GUID 列表一行 + 存档 JSON」） |
 | `Checkpoint*` = 20…33 | 1 | 共同存档会话、请求、准备、就绪、执行、结果确认、完成、取消及死亡通知；携带会话与操作标识，按消息附加 checkpoint 标识和槽位 |
 
-hash 都用 UTF-8 FNV-1a（`Packets.Hash`），保证两台机器算出来一致。新的可靠消息用
-`SteamNetManager.Instance.RegisterHandler(type, handler)` 接收，用 `SendReliable` / `BroadcastReliable` 发送。
+hash 都用 UTF-8 FNV-1a（`Packets.Hash`），保证两台机器算出来一致。新的可靠消息在 `CoopRuntime.RegisterHandlers` 里用
+`CoopSession.RegisterHandler(type, handler)` 接收，模块通过 `ICoopNet.SendReliable` / `BroadcastReliable` 发送。
 
 ## 已知限制 / 下一步
 
@@ -183,8 +218,17 @@ hash 都用 UTF-8 FNV-1a（`Packets.Hash`），保证两台机器算出来一致
 | `src/Plugin.cs` | 插件入口、配置 |
 | `src/Steam/SteamNative.cs` | Steam flat API 绑定（绑定到已加载的 steam_api64.dll） |
 | `src/Steam/SteamCallbackPump.cs` | GetNextCallback detour、call result |
-| `src/Net/SteamNetManager.cs` | 单例组件：大厅、会话、收发、分发、状态栏 |
-| `src/Net/Packets.cs` | 包类型、hash、`MonsterDamage`、`PacketWriter` |
+| `src/Runtime/CoopHost.cs` | MonoBehaviour 帧宿主，把 Update / OnGUI / 退出交给运行时 |
+| `src/Runtime/CoopRuntime.cs` | 运行时上下文：组装传输、桥接、会话、傀儡与同步模块，按键、状态栏文本、有序拆除 |
+| `src/Runtime/CoopOverlay.cs` | IMGUI 状态栏、提示、队友头顶状态 |
+| `src/Runtime/ICoopHost.cs` | 同步模块可用的宿主服务（提示、存档锁、队友位置） |
+| `src/Net/Core/ITransport.cs` / `NetTypes.cs` | 传输接口、事件、发送方式、统计 |
+| `src/Net/Core/NetBridge.cs` / `SpscQueue.cs` | 游戏线程与网络线程的无锁桥接、延迟采样 |
+| `src/Net/Core/CoopSession.cs` / `ICoopNet.cs` | 消息总线：成员、握手、分发、计数；模块看到的网络接口 |
+| `src/Net/Transports/SteamLobbyTransport.cs` | Steam 大厅 + SteamNetworkingMessages |
+| `src/Net/Transports/LocalUdpTransport.cs` | 双开测试：127.0.0.1 UDP 对连（代替 Steam 大厅） |
+| `src/Net/Transports/LoopbackTransport.cs` | 内存回环（测试用，可注入丢包） |
+| `src/Net/Packets.cs` | 包类型、通道/发送方式、hash、`MonsterDamage`、`PacketWriter` |
 | `src/Sync/PlayerSnapshot.cs` | `PlayerState` 序列化 |
 | `src/Sync/LocalPlayer.cs` | 找本地玩家/当前房间，采集精灵；精灵、材质缓存 |
 | `src/Sync/Puppet.cs` | 2P 傀儡：快照缓冲、插值、绘制 |
@@ -199,7 +243,6 @@ hash 都用 UTF-8 FNV-1a（`Packets.Hash`），保证两台机器算出来一致
 | `src/Game/GameAccess.cs` | 菜单标志、过场标志、TimeScaleManager、存档存储 |
 | `src/Game/FocusPauseHook.cs` | 切窗口不暂停（SuspendService.OnFocusChanged 的 detour） |
 | `src/Game/SaveLoadHook.cs` | 接管游戏存读档入口，协调执行时绕过自身拦截 |
-| `src/LocalTest/LocalLink.cs` | 双开测试：127.0.0.1 UDP 对连（代替 Steam 大厅） |
 | `src/LocalTest/TestWindow.cs` | 双开测试：窗口排成左右两半、标题标明窗口 1/2 |
 | `tools/coop_local_test.bat` / `.ps1` | 双开测试启动器（备份/还原显示设置和存档） |
 | `tools/make_dist.py` | 打包给其他玩家的安装 zip |

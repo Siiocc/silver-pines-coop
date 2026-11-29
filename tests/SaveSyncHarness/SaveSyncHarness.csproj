@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net8.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>disable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
@@ -9,6 +9,8 @@
   <ItemGroup>
     <Compile Include="../../src/Sync/SaveSync.cs" Link="Production/SaveSync.cs" />
     <Compile Include="../../src/Net/Packets.cs" Link="Production/Packets.cs" />
+    <Compile Include="../../src/Net/Core/NetTypes.cs" Link="Production/NetTypes.cs" />
+    <Compile Include="../../src/Net/Core/ICoopNet.cs" Link="Production/ICoopNet.cs" />
     <Compile Include="../../src/Sync/InventorySnapshot.cs" Link="Production/InventorySnapshot.cs" />
     <Compile Include="../../src/Sync/ProgressTransfer.cs" Link="Production/ProgressTransfer.cs" />
   </ItemGroup>

@@ -8,6 +8,7 @@ using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using SilverPinesCoop.Runtime;
 
 namespace SilverPinesCoop.Sync
 {
@@ -78,7 +79,7 @@ namespace SilverPinesCoop.Sync
             public ulong Hash;
         }
 
-        private readonly SteamNetManager _net;
+        private readonly ICoopHost _net;
         private readonly Dictionary<IntPtr, Entry> _entries = new();
         private readonly Dictionary<string, IntPtr> _entryByKey = new();
         private readonly Dictionary<string, PendingInventory> _pendingInventories = new();
@@ -105,7 +106,7 @@ namespace SilverPinesCoop.Sync
         public int Sent { get; private set; }
         public int Applied { get; private set; }
 
-        public WorldSync(SteamNetManager net)
+        public WorldSync(ICoopHost net)
         {
             _net = net;
             LoadKnownPickups();

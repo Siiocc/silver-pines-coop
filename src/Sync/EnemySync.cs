@@ -5,6 +5,7 @@ using SilverPinesCoop.Game;
 using SilverPinesCoop.Net;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using SilverPinesCoop.Runtime;
 
 namespace SilverPinesCoop.Sync
 {
@@ -28,7 +29,7 @@ namespace SilverPinesCoop.Sync
             public string Name;
         }
 
-        private readonly SteamNetManager _net;
+        private readonly ICoopHost _net;
         private readonly Dictionary<uint, Enemy> _enemies = new();
         private readonly List<uint> _stale = new();
         private int _healthOffset = -1;
@@ -39,7 +40,7 @@ namespace SilverPinesCoop.Sync
         public int Applied { get; private set; }
         public int Tracked => _enemies.Count;
 
-        public EnemySync(SteamNetManager net)
+        public EnemySync(ICoopHost net)
         {
             _net = net;
         }
@@ -66,7 +67,7 @@ namespace SilverPinesCoop.Sync
                 var health = Il2CppRaw.ReadInt(enemy.Pointer, _healthOffset);
                 if (health < enemy.Last && connected)
                 {
-                    _net.SendMonsterDamage(new MonsterDamage(pair.Key, enemy.Last - health, 0, 0f, 0f));
+                    _net.BroadcastReliable(PacketType.MonsterDamage, new MonsterDamage(pair.Key, enemy.Last - health, 0, 0f, 0f).Write);
                     Sent++;
                 }
                 enemy.Last = health;

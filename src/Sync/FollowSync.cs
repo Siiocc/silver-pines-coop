@@ -5,6 +5,7 @@ using SilverPinesCoop.Net;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
+using SilverPinesCoop.Runtime;
 
 namespace SilverPinesCoop.Sync
 {
@@ -25,7 +26,7 @@ namespace SilverPinesCoop.Sync
 
         private enum Phase { Idle, Loading, Transitioning, Settling }
 
-        private readonly SteamNetManager _net;
+        private readonly ICoopHost _net;
         private readonly Dictionary<string, AsyncOperationHandle<LevelMetadata>> _levels = new();
         private Phase _phase;
         private ulong _peer;
@@ -43,7 +44,7 @@ namespace SilverPinesCoop.Sync
 
         public string Notice { get; private set; }
 
-        public FollowSync(SteamNetManager net)
+        public FollowSync(ICoopHost net)
         {
             _net = net;
         }
@@ -154,7 +155,7 @@ namespace SilverPinesCoop.Sync
                     if (blocked != null)
                     {
                         _autoAt = now + 1f;   // e.g. the same story cutscene is still playing here: go when it ends
-                        Notice = $"{_net.PeerName(_autoPeer)} 被剧情带去了 {SteamNetManager.ShortRoom(_net.PeerRoomName(_autoPeer))}，" +
+                        Notice = $"{_net.PeerName(_autoPeer)} 被剧情带去了 {Packets.ShortRoom(_net.PeerRoomName(_autoPeer))}，" +
                                  "可以行动后自动跟过去";
                         return;
                     }
@@ -163,7 +164,7 @@ namespace SilverPinesCoop.Sync
                 }
                 else
                 {
-                    Notice = $"{_net.PeerName(_autoPeer)} 被剧情带去了 {SteamNetManager.ShortRoom(_net.PeerRoomName(_autoPeer))}，" +
+                    Notice = $"{_net.PeerName(_autoPeer)} 被剧情带去了 {Packets.ShortRoom(_net.PeerRoomName(_autoPeer))}，" +
                              $"{Math.Ceiling(_autoAt - now):0} 秒后跟过去（按 {Plugin.Cfg.TeleportKey.Value} 立即）";
                     return;
                 }
@@ -227,7 +228,7 @@ namespace SilverPinesCoop.Sync
             if (!_levels.ContainsKey(_levelGuid))
                 _levels[_levelGuid] = new AssetReferenceT<LevelMetadata>(_levelGuid).LoadAssetAsync();
             _phase = Phase.Loading;
-            Notice = $"正在前往 {_net.PeerName(peer)} 所在的 {SteamNetManager.ShortRoom(_net.PeerRoomName(peer))}…";
+            Notice = $"正在前往 {_net.PeerName(peer)} 所在的 {Packets.ShortRoom(_net.PeerRoomName(peer))}…";
             UpdateLoading(now);
         }
 

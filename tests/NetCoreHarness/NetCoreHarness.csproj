@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- the production network core: plain .NET, no Unity / BepInEx / Steam -->
+    <Compile Include="../../src/Net/Packets.cs" Link="Production/Packets.cs" />
+    <Compile Include="../../src/Net/Core/*.cs" LinkBase="Production/Core" />
+    <Compile Include="../../src/Net/Transports/LocalUdpTransport.cs" Link="Production/LocalUdpTransport.cs" />
+    <Compile Include="../../src/Net/Transports/LoopbackTransport.cs" Link="Production/LoopbackTransport.cs" />
+  </ItemGroup>
+</Project>

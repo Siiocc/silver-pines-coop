@@ -5,19 +5,21 @@ using BepInEx.Unity.IL2CPP;
 using Il2CppInterop.Runtime.Injection;
 using SilverPinesCoop.Game;
 using SilverPinesCoop.Net;
+using SilverPinesCoop.Net.Core;
+using SilverPinesCoop.Runtime;
 using SilverPinesCoop.Steam;
 using UnityEngine;
 
 namespace SilverPinesCoop
 {
-    /// <summary>Entry point: binds the config, prepares the Steam bindings and puts <see cref="SteamNetManager"/> on
-    /// BepInEx's persistent manager GameObject (DontDestroyOnLoad).</summary>
+    /// <summary>Entry point: binds the config, prepares the Steam bindings and puts <see cref="CoopHost"/> (which owns
+    /// the <see cref="CoopRuntime"/>) on BepInEx's persistent manager GameObject (DontDestroyOnLoad).</summary>
     [BepInPlugin(Guid, DisplayName, Version)]
     public sealed class Plugin : BasePlugin
     {
         public const string Guid = "com.riyelsinix.silverpines.coop";
         public const string DisplayName = "Silver Pines Coop";
-        public const string Version = "0.7.0";
+        public const string Version = "0.7.1";
 
         internal static ManualLogSource L;
         internal static CoopConfig Cfg;
@@ -26,19 +28,22 @@ namespace SilverPinesCoop
         {
             L = Log;
             Cfg = new CoopConfig(Config);
+            NetLog.Info = Log.LogInfo;
+            NetLog.Warning = Log.LogWarning;
+            NetLog.Error = Log.LogError;
             SteamNative.InstallResolver();
             try
             {
-                FocusPauseHook.ShouldKeepRunning = () => Cfg.KeepRunningUnfocused.Value && SteamNetManager.Instance != null &&
-                                                         SteamNetManager.Instance.KeepRunning;
+                FocusPauseHook.ShouldKeepRunning = () => Cfg.KeepRunningUnfocused.Value && CoopHost.Instance != null &&
+                                                         CoopHost.Instance.KeepRunning;
                 FocusPauseHook.Install();
             }
             catch (System.Exception e)
             {
                 Log.LogError($"Focus-loss pause hook failed: {e}");
             }
-            ClassInjector.RegisterTypeInIl2Cpp<SteamNetManager>();
-            AddComponent<SteamNetManager>();
+            ClassInjector.RegisterTypeInIl2Cpp<CoopHost>();
+            AddComponent<CoopHost>();
             Log.LogInfo($"{DisplayName} {Version} loaded, protocol {Packets.ProtocolVersion}");
         }
     }

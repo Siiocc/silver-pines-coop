@@ -1,11 +1,12 @@
 using System;
 using System.IO;
 using System.Text;
+using SilverPinesCoop.Net.Core;
 
 namespace SilverPinesCoop.Net
 {
     /// <summary>First byte of every message. Channel 0 carries only <see cref="PlayerState"/>; everything else is
-    /// reliable on channel 1 and goes through <see cref="SteamNetManager.RegisterHandler"/>.</summary>
+    /// reliable on channel 1 and goes through <see cref="CoopSession.RegisterHandler"/>.</summary>
     public enum PacketType : byte
     {
         Hello = 1,          // ch1: protocol, mod and game version of the sender
@@ -41,6 +42,19 @@ namespace SilverPinesCoop.Net
         public const int ChannelUnreliable = 0;
         public const int ChannelReliable = 1;
         public const int MaxMessageSize = 64 * 1024;
+
+        public static int ChannelOf(PacketType type) => type == PacketType.PlayerState ? ChannelUnreliable : ChannelReliable;
+
+        public static SendMode ModeOf(PacketType type) => type == PacketType.PlayerState ? SendMode.UnreliableNoDelay : SendMode.Reliable;
+
+        /// <summary>"Assets/Scenes/Levels/Outskirts/Outskirts_Diner_Interior.unity" -> "Outskirts_Diner_Interior".</summary>
+        public static string ShortRoom(string room)
+        {
+            if (string.IsNullOrEmpty(room))
+                return "?";
+            var name = room.Substring(room.LastIndexOf('/') + 1);
+            return name.EndsWith(".unity", StringComparison.OrdinalIgnoreCase) ? name[..^6] : name;
+        }
 
         /// <summary>FNV-1a over UTF-8: the same 32-bit id for a sprite / transform path / scene name on every client
         /// (string.GetHashCode is randomized per process).</summary>
@@ -104,6 +118,7 @@ namespace SilverPinesCoop.Net
         public BinaryWriter Writer { get; }
         public byte[] Buffer => _stream.GetBuffer();
         public int Length => (int)_stream.Length;
+        public ReadOnlySpan<byte> Span => new(_stream.GetBuffer(), 0, (int)_stream.Length);
 
         public BinaryWriter Begin(PacketType type)
         {

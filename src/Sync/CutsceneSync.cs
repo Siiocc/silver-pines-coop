@@ -7,6 +7,7 @@ using SilverPinesCoop.Net;
 using UnityEngine;
 using UnityEngine.Playables;
 using Object = UnityEngine.Object;
+using SilverPinesCoop.Runtime;
 
 namespace SilverPinesCoop.Sync
 {
@@ -20,12 +21,12 @@ namespace SilverPinesCoop.Sync
     {
         private const float EchoWindow = 2f;
 
-        private readonly SteamNetManager _net;
+        private readonly ICoopHost _net;
         private readonly List<string> _paths = new();
         private bool _wasActive;
         private float _remoteStartedAt = -100f;
 
-        public CutsceneSync(SteamNetManager net)
+        public CutsceneSync(ICoopHost net)
         {
             _net = net;
         }

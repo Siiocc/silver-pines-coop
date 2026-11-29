@@ -349,7 +349,7 @@ static void ManagerInitialization()
 static void ThreeMemberLobby()
 {
     using var world = new World(false);
-    // Production SteamNetManager.PartnerId returns zero unless membership is exactly two.
+    // Production CoopSession.PartnerId returns zero unless membership is exactly two.
     world.Host.Net.Connected = world.Guest.Net.Connected = true;
     world.Host.Run(() => world.Host.Manager.SaveGameInSlot(3));
     Check.Equal(1, world.Host.Manager.Saves.Count, "connected lobby without exactly one partner keeps original saves");

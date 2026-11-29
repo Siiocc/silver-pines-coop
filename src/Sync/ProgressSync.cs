@@ -5,6 +5,7 @@ using Il2CppInterop.Runtime;
 using SilverPinesCoop.Game;
 using SilverPinesCoop.Net;
 using UnityEngine;
+using SilverPinesCoop.Runtime;
 
 namespace SilverPinesCoop.Sync
 {
@@ -22,7 +23,7 @@ namespace SilverPinesCoop.Sync
         private const float ApplyTimeout = 120f;
         private const int ChunksPerFrame = 4;
 
-        private readonly SteamNetManager _net;
+        private readonly ICoopHost _net;
         private readonly WorldSync _world;
         private readonly Queue<(ulong Peer, ProgressTransfer.Outgoing Data, int Next)> _sending = new();
         private ProgressTransfer.Incoming _incoming;
@@ -31,7 +32,7 @@ namespace SilverPinesCoop.Sync
         private float _pendingSince;
         private uint _nextId = (uint)Environment.TickCount;
 
-        public ProgressSync(SteamNetManager net, WorldSync world)
+        public ProgressSync(ICoopHost net, WorldSync world)
         {
             _net = net;
             _world = world;

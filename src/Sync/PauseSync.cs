@@ -3,6 +3,7 @@ using System.IO;
 using SilverPinesCoop.Game;
 using SilverPinesCoop.Net;
 using UnityEngine;
+using SilverPinesCoop.Runtime;
 
 namespace SilverPinesCoop.Sync
 {
@@ -16,7 +17,7 @@ namespace SilverPinesCoop.Sync
         public const byte FlagCutscene = 2;
         private const float Heartbeat = 2f;
 
-        private readonly SteamNetManager _net;
+        private readonly ICoopHost _net;
         private readonly Dictionary<ulong, byte> _peers = new();
         private byte _local;
         private float _nextSend;
@@ -36,7 +37,7 @@ namespace SilverPinesCoop.Sync
             return (state & FlagPaused) != 0 ? "正在暂停…" : null;
         }
 
-        public PauseSync(SteamNetManager net)
+        public PauseSync(ICoopHost net)
         {
             _net = net;
         }

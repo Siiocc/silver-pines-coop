@@ -11,7 +11,7 @@ internal sealed class Node
     public Config Config { get; } = new();
     public Globals Globals { get; } = new();
     public SaveDataManager Manager { get; } = new();
-    public SteamNetManager Net { get; }
+    public StubNet Net { get; }
     public PauseSync Pause { get; } = new();
     public SaveSync Sync { get; }
     public object Player { get; set; } = new();
@@ -20,7 +20,7 @@ internal sealed class Node
 
     public Node(World world, ulong id, ulong peer)
     {
-        Net = new SteamNetManager { LocalSteamId = id, PartnerId = peer };
+        Net = new StubNet { LocalId = id, PartnerId = peer };
         Net.Send = (receiver, type, body) => world.Send(new Message(id, receiver, type, body));
         Activate();
         Sync = new SaveSync(Net, Pause);
