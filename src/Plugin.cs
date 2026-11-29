@@ -19,7 +19,7 @@ namespace SilverPinesCoop
     {
         public const string Guid = "com.riyelsinix.silverpines.coop";
         public const string DisplayName = "Silver Pines Coop";
-        public const string Version = "0.7.1";
+        public const string Version = "1.0.0";
 
         internal static ManualLogSource L;
         internal static CoopConfig Cfg;

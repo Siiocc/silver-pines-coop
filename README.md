@@ -3,7 +3,7 @@
 BepInEx 6（IL2CPP，be.790）插件。走 Steam 大厅 + SteamNetworkingMessages，在同一个房间里能看到另一位玩家（2P 傀儡）。
 目标版本：Windows x64，Steam 构建 **26489514**（2026-11-08 更新；也适用于旧构建 25964535），Unity 6000.3.15f1，metadata v39。双方都需要拥有游戏，并使用相同的游戏版本和 Mod 版本。
 
-当前版本 **0.7.1**（与 0.7.0 同为协议 6，底层按 Vespera 分层完成网络/运行时解耦重构，线缆格式字节级兼容）。共同存档、死亡共同回档和共享储物箱尚未经过真实双人 Steam 联机验证，建议先用测试 profile，并保留独立存档备份。现有功能包括大厅、P2P 传输、玩家外观与位置同步、一个人双开测试，以及：
+当前版本 **1.0.0**（协议 6，按 Vespera 分层完成网络/运行时解耦重构，与 0.7.0 线缆格式字节级兼容）。共同存档、死亡共同回档和共享储物箱尚未经过真实双人 Steam 联机验证，建议先用测试 profile，并保留独立存档备份。现有功能包括大厅、P2P 传输、玩家外观与位置同步、一个人双开测试，以及：
 - 暂停状态：暂停菜单和过场不会冻结队友；队友傀儡上方显示「正在暂停」或「正在看过场」；
 - 过场同步：在同一个房间时，一人触发过场，其他人一起播放同一段动画；
 - 世界同步：通过游戏自己的存档数据同步门、可交互物、剧情触发、谜题等已观测到的状态变化；不在同一房间时也会记下，进入房间时生效，覆盖范围见「已知限制」；
@@ -20,8 +20,8 @@ BepInEx 6（IL2CPP，be.790）插件。走 Steam 大厅 + SteamNetworkingMessage
 
 从 [Releases](https://github.com/Riyel-Sinix/silver-pines-coop/releases) 下载：
 
-- `SilverPinesCoop-0.7.1-BepInEx-be790.zip`：完整 Windows 安装包，含 BepInEx be.790、.NET 运行时、Unity 基础库及插件。
-- `SilverPinesCoop-0.7.1-plugin-only.zip`：仅插件和双开工具，供已经安装相同版本 BepInEx 的用户使用。
+- `SilverPinesCoop-1.0.0-BepInEx-be790.zip`：完整 Windows 安装包，含 BepInEx be.790、.NET 运行时、Unity 基础库及插件。
+- `SilverPinesCoop-1.0.0-plugin-only.zip`：仅插件和双开工具，供已经安装相同版本 BepInEx 的用户使用。
 
 双方退出游戏，将安装包内容解压到含 `Carpenter.exe` 的游戏根目录，然后从 Steam 启动游戏。首次启动时 BepInEx 会生成 interop 文件，需要等待几分钟；普通玩家无需安装 .NET SDK。
 

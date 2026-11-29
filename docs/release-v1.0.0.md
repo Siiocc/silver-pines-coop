@@ -1,4 +1,4 @@
-Silver Pines Coop **0.7.1** 是一次面向可维护性与稳定性的底层架构重构版本（仍为协议 6，与 0.7.0 线缆格式字节级兼容）。
+Silver Pines Coop **1.0.0** 正式里程碑版本发布！本版本完成了面向长期可维护性与稳定性的底层全栈架构重构（仍为协议 6，与 0.7.0 线缆格式字节级兼容）。
 
 **网络与运行时分层重构（Vespera 架构对齐）。** 移除了原先超过千行的单体 `SteamNetManager` 与 `LocalLink`，彻底拆分为四层低耦合组件：
 - `src/Net/Core/`：纯 .NET、无 Unity 依赖的传输抽象与会话层（`ITransport`、无锁单生产者单消费者环形队列 `SpscQueue`、支持游戏线程同步/独立网络线程异步双模式的 `NetBridge`、`CoopSession` 与 `ICoopNet`）；
